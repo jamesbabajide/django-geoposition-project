@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Shop Map {% endblock %}
+
+{% block content %}
+<div id="map"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize map
+var map = L.map('map').setView([0,0], 2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18
+}).addTo(map);
+
+  // Try browser geo
+map.locate({setView: true, maxZoom: 14});
+
+function addShops(shops) {
+    shops.forEach(function(shop) {
+    var marker = L.marker([shop.lon, shop.lat]).addTo(map);
+    marker.bindPopup('<b>'+shop.name+'</b><br>'+shop.address);
+    });
+}
+
+  // Fetch nearby shops once location found
+map.on('locationfound', function(e){
+    L.circle(e.lnglat, {radius:5000}).addTo(map);
+    fetch(`{% url 'nearby_shops_api' %}?lon=${e.longitude}&lat=${e.latitude}&radius=5`)
+    .then(res => res.json())
+    .then(data => addShops(data));
+});
+</script>
+{% endblock %}
+{% comment %} latlng {% endcomment %}

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Nearby shops list{% endblock %}
+
+{% block content %}
+<h1>Nearby shops (list)</h1>
+<form id="nearby-form">
+  <label>Longitude</label>
+  <input type="number" id="lon" step="any" required />
+  <label>Latitude</label>
+  <input type="number" id="lat" step="any" required />
+  <label>Radius (km)</label>
+  <input type="number" id="radius" step="0.1" value="5" />
+  <button type="submit">Find</button>
+  <button type="button" id="use-my-location">Use my location</button>
+</form>
+
+<ul id="results"></ul>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const form = document.getElementById('nearby-form');
+  const results = document.getElementById('results');
+  const latInput = document.getElementById('lat');
+  const lonInput = document.getElementById('lon');
+  const radiusInput = document.getElementById('radius');
+
+  document.getElementById('use-my-location').addEventListener('click', () => {
+    navigator.geolocation.getCurrentPosition(pos => {
+      latInput.value = pos.coords.latitude.toFixed(6);
+      lonInput.value = pos.coords.longitude.toFixed(6);
+    }, () => alert('Could not get your location.'));
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    results.innerHTML = '<li class="muted">Loading…</li>';
+
+    const lat = latInput.value;
+    const lon = lonInput.value;
+    const radius = radiusInput.value || 5;
+
+    fetch(`{% url 'nearby_shops_api' %}?lat=${lat}&lon=${lon}&radius=${radius}`)
+
+      .then(r => r.json())
+      .then(data => {
+        results.innerHTML = '';
+        if (!data.length) {
+          results.innerHTML = '<li>No shops within ' + radius + ' km.</li>';
+          return;
+        }
+        data.forEach(s => {
+          const li = document.createElement('li');
+          li.innerHTML = `<strong>${s.name}</strong> — ${s.address || ''} <span class="muted">(${s.distance_km} km)</span>`;
+          results.appendChild(li);
+        });
+      })
+      .catch(() => results.innerHTML = '<li>Failed to load results.</li>');
+  });
+</script>
+{% endblock %}
